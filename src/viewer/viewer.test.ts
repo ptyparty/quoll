@@ -300,6 +300,30 @@ describe("viewer", () => {
     expect(frame).not.toMatch(/│.*index\.md/);
   });
 
+  test("typing a new name in the page list creates that page and opens it in the editor", async () => {
+    writeFileSync(join(root, "index.md"), "# Index");
+    const { setup } = await open();
+    setup.mockInput.pressKey("p");
+    await settle(setup);
+    for (const char of "design/rollout") setup.mockInput.pressKey(char);
+    const frame = await settle(setup);
+    expect(frame).toContain("design/rollout.md");
+    expect(frame).toContain("new page");
+    setup.mockInput.pressEnter();
+    await settle(setup);
+    expect(readFileSync(join(root, "design", "rollout.md"), "utf8")).toBe("");
+    expect(edits).toEqual([{ file: join(root, "design", "rollout.md"), line: 1 }]);
+  });
+
+  test("the page list offers no new page for a name that exists", async () => {
+    writeFileSync(join(root, "design", "plan.md"), "# Plan");
+    const { setup } = await open();
+    setup.mockInput.pressKey("p");
+    await settle(setup);
+    for (const char of "design/plan.md") setup.mockInput.pressKey(char);
+    expect(await settle(setup)).not.toContain("new page");
+  });
+
   test("listing tags before a new page's change arrives still follows it there", async () => {
     writeFileSync(join(root, "index.md"), "# Index");
     const { setup, viewer } = await open();

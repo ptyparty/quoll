@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { findNotebook, isDirectory, listPages, openNotebook, pageFromPath, pagesByTag, resolveAsset, resolveTarget } from "./notebook.ts";
+import { findNotebook, isDirectory, listPages, newPageName, openNotebook, pageFromPath, pagesByTag, resolveAsset, resolveTarget } from "./notebook.ts";
 
 let story: string;
 let root: string;
@@ -107,5 +107,17 @@ describe("pagesByTag", () => {
       ["design", ["design/plan.md", "index.md"]],
       ["overview", ["index.md"]],
     ]);
+  });
+});
+
+describe("newPageName", () => {
+  test("adds .md once and keeps folders", () => {
+    expect(newPageName(" design/rollout ")).toBe("design/rollout.md");
+    expect(newPageName("notes.md")).toBe("notes.md");
+    expect(newPageName("a/../b")).toBe("b.md");
+  });
+
+  test("refuses names outside the notebook, hidden ones, and blanks", () => {
+    for (const name of ["", "  ", ".md", "../escape", "/etc/passwd", ".hidden", "design/", "a/.git/x"]) expect(newPageName(name)).toBeUndefined();
   });
 });

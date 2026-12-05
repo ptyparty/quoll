@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 import { frontmatterTags, isExternal } from "./document.ts";
@@ -93,6 +93,18 @@ export function pagesByTag(root: string, read: (page: string) => string | undefi
     for (const tag of frontmatterTags(read(path) ?? "")) tagged.set(tag, [...(tagged.get(tag) ?? []), path]);
   }
   return new Map([...tagged].sort(([a], [b]) => a.localeCompare(b)));
+}
+
+export function newPageName(name: string): string | undefined {
+  const trimmed = name.trim().replace(/\.md$/i, "").trim();
+  if (trimmed === "" || trimmed.endsWith("/")) return undefined;
+  const page = normalize(`${trimmed}.md`);
+  return !isAbsolute(page) && !page.split(sep).some((part) => part.startsWith(".")) ? page : undefined;
+}
+
+export function createPage(root: string, page: string): void {
+  mkdirSync(dirname(join(root, page)), { recursive: true });
+  writeFileSync(join(root, page), "", { flag: "wx" });
 }
 
 export function readPage(root: string, page: string): string | undefined {

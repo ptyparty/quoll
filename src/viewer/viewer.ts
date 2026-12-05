@@ -7,7 +7,7 @@ import { markdownNode, markdownStyle, sendImage, tableOptions } from "../render/
 import type { MermaidRenderer } from "../render/mermaid.ts";
 import { fitHints, hintParts, partsWidth, pill, styled, type Hint, type Part } from "../render/styled.ts";
 import { theme } from "../render/theme.ts";
-import { contains, indexPage, listFiles, listPages, overlaps, pagesByTag, readPage, resolveAsset, resolveTarget } from "../notebook.ts";
+import { contains, createPage, indexPage, isFile, listFiles, listPages, overlaps, pagesByTag, readPage, resolveAsset, newPageName, resolveTarget } from "../notebook.ts";
 import { isCopyableImage, type Clip, type CopyToClipboard } from "../clipboard.ts";
 import { commentContext } from "../comment.ts";
 import type { ContextRequest } from "../context.ts";
@@ -724,7 +724,7 @@ export class Viewer {
     const merging = () => this.gitStatus?.merging === true;
     const searching = () => this.search !== undefined;
     return [
-      { group: "Go", label: "find page", on: ["p"], menu: "f", run: () => this.openPicker("Pages", this.pageItems()) },
+      { group: "Go", label: "find page", on: ["p"], menu: "f", run: () => this.openPicker("Pages · type a new name to create it", this.pageItems(), (query) => this.newPageItem(query)) },
       { group: "Go", label: "links", on: ["f"], menu: "l", run: () => this.openPicker("Links", this.linkItems()) },
       { group: "Go", label: "outline", on: ["o"], menu: "o", run: () => this.openPicker("Outline", this.outlineItems()) },
       { group: "Go", label: "tags", on: ["t"], menu: "t", run: () => this.openPicker("Tags", this.tagItems()) },
@@ -1177,8 +1177,8 @@ export class Viewer {
     this.renderStatus();
   }
 
-  private openPicker(title: string, items: PickerItem<() => void>[]): void {
-    this.picker = { state: new PickerState(title, items) };
+  private openPicker(title: string, items: PickerItem<() => void>[], offer?: (query: string) => PickerItem<() => void> | undefined): void {
+    this.picker = { state: new PickerState(title, items, offer) };
     this.pickerView.render(this.picker.state);
   }
 
@@ -1210,6 +1210,22 @@ export class Viewer {
         },
       ];
     });
+  }
+
+  private newPageItem(query: string): PickerItem<() => void> | undefined {
+    const page = newPageName(query);
+    if (!page || isFile(join(this.options.root, page))) return undefined;
+    return { label: page, detail: "new page · Enter creates it and opens your editor", mark: true, value: () => void this.createAndEdit(page) };
+  }
+
+  private async createAndEdit(page: string): Promise<void> {
+    try {
+      createPage(this.options.root, page);
+    } catch (error) {
+      return this.flash(`Could not create ${page}: ${(error as Error).message}`);
+    }
+    this.navigate(page);
+    await this.edit();
   }
 
   private tagItems(): PickerItem<() => void>[] {

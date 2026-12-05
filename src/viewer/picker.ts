@@ -12,11 +12,14 @@ export class PickerState<T> {
   constructor(
     readonly title: string,
     private readonly items: PickerItem<T>[],
+    private readonly offer?: (query: string) => PickerItem<T> | undefined,
   ) {}
 
   get matches(): PickerItem<T>[] {
     const words = this.query.toLowerCase().split(/\s+/).filter(Boolean);
-    return this.items.filter((item) => words.every((word) => `${item.label} ${item.detail ?? ""}`.toLowerCase().includes(word)));
+    const found = this.items.filter((item) => words.every((word) => `${item.label} ${item.detail ?? ""}`.toLowerCase().includes(word)));
+    const offered = this.offer?.(this.query);
+    return offered ? [...found, offered] : found;
   }
 
   get choice(): T | undefined {
