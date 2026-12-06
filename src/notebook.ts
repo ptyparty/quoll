@@ -14,9 +14,17 @@ export type Focus = string | true;
 export function findNotebook(start: string, notebookRoot: string, focus?: Focus): string {
   const root = notebookPath(notebookRoot);
   if (focus === undefined) return root;
-  const name = focus === true ? basename(resolve(start)) : focus;
+  const name = focus === true ? nearestNotebookName(resolve(start), root) : focus;
   if (!isNotebookName(name)) throw new Error(`Not a notebook name: "${name}"`);
   return join(root, name);
+}
+
+function nearestNotebookName(start: string, root: string): string {
+  for (let dir = start; dir !== dirname(dir) && dir !== homedir(); dir = dirname(dir)) {
+    const name = basename(dir);
+    if (isNotebookName(name) && isDirectory(join(root, name))) return name;
+  }
+  return basename(start);
 }
 
 export function notebookPath(path: string): string {

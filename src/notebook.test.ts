@@ -32,6 +32,15 @@ describe("findNotebook", () => {
     expect(findNotebook(join(story, "work", "acme", "merlot"), notes, true)).toBe(join(notes, "merlot"));
   });
 
+  test("focuses on the nearest directory up the tree that already has a notebook, such as a story from a worktree inside it", () => {
+    const notes = join(story, "notes");
+    mkdirSync(join(notes, "sc-1241"), { recursive: true });
+    expect(findNotebook(join(story, "work", "stories", "sc-1241", "froggy-tokyo"), notes, true)).toBe(join(notes, "sc-1241"));
+    mkdirSync(join(notes, "froggy-tokyo"));
+    expect(findNotebook(join(story, "work", "stories", "sc-1241", "froggy-tokyo"), notes, true)).toBe(join(notes, "froggy-tokyo"));
+    expect(findNotebook(join(story, "work", "stories", "sc-9", "merlot"), notes, true)).toBe(join(notes, "merlot"));
+  });
+
   test("refuses names that would leave the notebook root", () => {
     const notes = join(story, "notes");
     for (const name of ["", ".", "..", "a/b"]) expect(() => findNotebook(story, notes, name)).toThrow();

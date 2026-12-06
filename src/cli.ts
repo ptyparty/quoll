@@ -30,7 +30,8 @@ const usage = `Usage:
 
 Options:
   --focus          Open the notebook $QUOLL_DIR/<name>, where <name> is the
-                   current directory's name (or dir's, when given)
+                   nearest directory's name, from the current directory (or dir,
+                   when given) up, that already has a notebook, else its own
   --focus=<name>   Open the notebook $QUOLL_DIR/<name>
   --dir <folder>   The notebook root for this run, overriding QUOLL_DIR
   --pick           Ask again which of QUOLL_DIR's roots to use here
